@@ -14,7 +14,7 @@ If an operator code is exposed, stop the server immediately. Restarting generate
 - Anyone with the operator code has full administrative access to both workspaces. The eight-hour expiry is enforced by FastAPI. The 15-minute idle lock is a browser safeguard. Simulated agent roles provide no separation between people.
 - Use the supplied training scenarios and synthetic MCP JSON. Never enter real secrets, production configurations, private files or customer data. SQLite and downloaded reports are unencrypted. The app does not protect against a compromised host, browser or model service.
 - Keep model use optional. The adapter accepts supported local tags and calls a fixed loopback endpoint. Verify the local installation independently before enabling inference.
-- Only the static build under `frontend/dist-demo/` is intended for a public preview. The browser holds public training data and transient display state. Treat its output as illustrative. Never authorize real operations based on it.
+- The hosted demo must run only from `Dockerfile.demo`. Use one worker with `AGENTSHIELD_PUBLIC=1` and the assigned Render hostname. Its separate API allows only exercise-specific operations. It has no local workspace, model routes, arbitrary MCP input, operator login or filesystem database. Each browser tab holds a temporary bearer credential in memory. Anyone with a copy could access that exercise until expiry. Never authorize real operations based on its output.
 
 ## Open dependency advisory · 26 December 2026
 
@@ -24,7 +24,7 @@ If an operator code is exposed, stop the server immediately. Restarting generate
 | Advisory | [GHSA-rr9w-vmjp-9cg9 / CVE-2026-137940](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9) |
 | Severity and scope | Moderate denial of service in ImageMath integer division or modulo. Affected versions through 13.0.0 inclusive. |
 | Remediation | No patched release listed at review. [PyPI](https://pypi.org/project/pillow/) reported 13.0.0 as current. A downgrade stays within the affected range and violates ReportLab's minimum. |
-| Exposure | The local app generates text and table reports from controlled fields. No user image upload or ImageMath calculation was identified. The dependency is still present on the host and in Docker. Neither Python nor Pillow ships in the static demo. |
+| Exposure | Both services generate text and table reports from controlled fields. No image upload or ImageMath calculation was identified. A [regression test](backend/tests/test_report_boundary.py) rejects image fields and checks that PDF generation avoids image decoding and ImageMath evaluation. Both Docker images still include Pillow. The offline static demo does not. |
 
 Keep this finding open. When a compatible fix ships, update the exact pin in `backend/requirements.txt`, install in a clean virtual environment, run the [verification commands](README.md#verify), rebuild the container with fresh base images and scan it. Compare PDF, CSV and JSON against the same exercise before closing the finding.
 

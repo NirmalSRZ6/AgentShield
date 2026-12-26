@@ -43,6 +43,7 @@ htmlcov/
 node_modules/
 dist/
 dist-demo/
+dist-public/
 .vite/
 .cache/
 coverage/

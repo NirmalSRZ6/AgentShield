@@ -678,7 +678,7 @@ dl div {
   place-items: center;
   padding: 20px;
 }
-.login form {
+.login :is(form, section) {
   width: min(100%, 410px);
   padding: 30px;
 }
@@ -845,7 +845,7 @@ dl div {
   .icon {
     padding: 5px !important;
   }
-  .login form {
+  .login :is(form, section) {
     padding: 21px;
   }
 }
@@ -887,7 +887,7 @@ nav button:focus-visible {
 .login .brand {
   margin-bottom: 4px;
 }
-.login form {
+.login :is(form, section) {
   border-top: 3px solid var(--cyan);
 }
 @media (max-width: 760px) {

@@ -2,13 +2,22 @@
 
 The local lab runs as a single FastAPI process with a same-origin React, TypeScript and Tailwind client. SQLite stores a small, single-operator lab. All scenario data and tool effects are synthetic.
 
-## Public simulator boundary
+## Hosted simulation boundary
+
+The public image builds React in public-demo mode and runs only `backend/public_demo.py`. Render supplies the external hostname and port. The server binds to 0.0.0.0 on that port behind Render TLS. The readiness URL is `/api/health/ready`. The image omits the operator launcher, local ASGI app and model adapter. The local lab still uses its own Dockerfile.
+
+1. A same-origin request to `POST /api/session` creates a fresh in-memory SQLite connection and runs the synthetic exercise. Only the response carries the new random credential. The browser retains it in React memory.
+2. The single-worker server checks the host, origin, workspace, bearer credential and expiry. A request-scoped context binds the corresponding database to the shared policy and investigation handlers. An explicit list of endpoints excludes operator mode switches and file input. The public run handler calls only the simulation path.
+3. Each session admits one active operation, at most 100 events and 15 minutes of use. End demo closes the connection. A cleanup task drops expired sessions. A restart invalidates every session. The client refreshes on actions and tab visibility changes without a background keep-alive.
+4. Request budgets per minute cover session creation (12), API traffic (600 total and 90 per visitor) and reports (45 total and 8 per visitor). At most 32 sessions can coexist. JSON bodies are limited to 4 KiB. The public process has no persistent disk or database service.
+
+## Offline static simulator boundary
 
 `backend/demo_catalog.py` evaluates every scenario for each registered role using a fresh initial state and no history. It exports only public fixtures and decision evidence. Run `python backend/demo_catalog.py` after changing policy, review the JSON diff and run the catalog parity test. CI checks exact reproducibility.
 
 `frontend/demo/` imports that snapshot into a distinct Vite entry. Its build disables public directory copying and source maps. The output consists of an HTML page, script, stylesheet, shield and dependency notices. The artifact check counts files and checks for common operator, network and storage markers. This is a regression check, not proof against arbitrary code changes. Review the imports and the output before publishing.
 
-The static page keeps ten decisions in React memory. Choices cannot update a server, another visitor's state or the local operator console. The proposed HTTP policy disallows outbound connections, framing and form submission. Hosting providers still receive normal requests for the static assets.
+The static page keeps ten decisions in React memory. Choices cannot update a server, another visitor's state or the local operator console. Its document policy disallows outbound connections and form submission.
 
 ## Local operator workflow
 

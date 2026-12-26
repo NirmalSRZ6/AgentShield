@@ -20,7 +20,11 @@ export function client(code: string, space: Workspace, origin = '') {
     })
     if (res.status === 304 && tag) return res
     if (res.status === 401)
-      throw new Unauthorized('Invalid operator code. Unlock again.')
+      throw new Unauthorized(
+        import.meta.env?.MODE === 'public-demo'
+          ? 'Session unavailable. Reconnect to continue.'
+          : 'Invalid operator code. Unlock again.',
+      )
     if (!res.ok) {
       const problem = await res.json().catch(() => ({}))
       throw new Error(

@@ -1,0 +1,26 @@
+FROM node:24-bookworm-slim AS web
+WORKDIR /web
+COPY frontend/package*.json ./
+RUN npm ci --ignore-scripts --no-fund
+COPY frontend/ ./
+RUN npm run build:public
+
+FROM python:3.12-alpine3.25
+WORKDIR /opt/lab
+ENV PYTHONDONTWRITEBYTECODE=1 PATH="/opt/venv/bin:${PATH}" HOME="/home/agentshield" AGENTSHIELD_PUBLIC=1
+COPY backend/requirements.txt backend/
+RUN apk upgrade --no-cache \
+    && python -m venv /opt/venv \
+    && python -m pip install --no-cache-dir --only-binary=:all: --upgrade pip==26.3.1 \
+    && /usr/local/bin/python -m pip uninstall --yes pip \
+    && rm -rf /usr/local/lib/python3.12/ensurepip \
+    && python -m pip install --no-cache-dir --only-binary=:all: -r backend/requirements.txt \
+    && python -m pip check \
+    && python -m pip uninstall --yes pip \
+    && mkdir "$HOME" && chown 10001:10001 "$HOME"
+COPY backend/app/__init__.py backend/app/audit.py backend/app/db.py backend/app/detection.py backend/app/limits.py backend/app/mcp.py backend/app/policy.py backend/app/reports.py backend/app/simulation.py backend/app/storage.py backend/app/
+COPY backend/app/api/ backend/app/api/
+COPY backend/public_demo.py backend/
+COPY --from=web /web/dist-public/ frontend/dist-public/
+USER 10001:10001
+CMD ["python","backend/public_demo.py"]

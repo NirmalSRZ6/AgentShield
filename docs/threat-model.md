@@ -8,6 +8,14 @@ The operator service is unsuitable for public or multi-tenant use. A compromised
 
 The separate static simulator assumes every visitor controls their browser. Its entire catalog is public. It has no backend, model access, credentials, mutable shared data or privileged controls. Local tampering can change what a visitor sees. A compromised build or hosting account could change delivered assets. Review the build and headers at release. Requests for assets can consume hosting allowances and appear in provider logs.
 
+## Public service risks
+
+Treat the hosted browser as untrusted. Possession of a visitor credential grants access only to the corresponding temporary simulation. A copied credential can be replayed within its lifetime. A refresh forgets the credential in the tab, while the abandoned database remains eligible for cleanup at expiry. Use **End demo** to invalidate it immediately.
+
+The hosted server does not mount the operator router. It rejects other workspaces, unknown scenarios, foreign origins and extra authority fields. It reviews a fixed MCP fixture and provides no model selection, file upload or user-selected path. Its closed simulation image omits the local AI adapter. The default local launcher remains unsuitable for hosting.
+
+Bounded requests, a single worker and per-visitor limits constrain resource use. Shared quotas can still be exhausted by other visitors. Render may receive network metadata and request paths. Credentials belong only in request headers. Do not submit personal information. The [Pillow dependency advisory](../SECURITY.md) also applies to the hosted package inventory.
+
 ## Boundaries and residual risk
 
 | Boundary | Enforced behavior | Important limit |

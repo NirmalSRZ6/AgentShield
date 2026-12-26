@@ -5,6 +5,7 @@
 !backend/app/*.py
 !backend/requirements.txt
 !backend/serve.py
+!backend/public_demo.py
 !frontend/
 !frontend/package*.json
 !frontend/index.html
@@ -16,3 +17,5 @@
 !frontend/src/*.css
 !frontend/public/
 !frontend/public/*.svg
+!frontend/scripts/
+!frontend/scripts/check-public.mjs

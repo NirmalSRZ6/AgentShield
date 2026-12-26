@@ -7,7 +7,6 @@ from typing import Annotated, Literal, get_args
 from fastapi import APIRouter, Header, HTTPException, Response
 from fastapi.responses import JSONResponse
 
-from .. import ollama
 from ..audit import NOTES, OPERATOR, digest, incident, record
 from ..db import transaction
 from ..detection import RULES, Scoring, finalize
@@ -99,11 +98,15 @@ def change(space: Space, key: str, body: Change):
 
 @router.get("/models")
 def models():
+    from .. import ollama
+
     return ollama.available()
 
 
 @router.post("/mode")
 def mode(space: Space, body: Mode):
+    from .. import ollama
+
     if body.model != "simulation" and body.model not in ollama.available()["models"]:
         raise HTTPException(409, "Select an installed, supported local model.")
     with transaction(space) as (state, events):
@@ -148,6 +151,8 @@ def run(space: Space, body: Run):
             return execute(state, events, a, body.scenario)
         version = state["version"]
     # Never hold a database lock during local inference.
+    from .. import ollama
+
     proposal = ollama.propose(model, body.scenario)
     with transaction(space, not body.preview) as (state, events):
         agent = find(state["agents"], body.agent)

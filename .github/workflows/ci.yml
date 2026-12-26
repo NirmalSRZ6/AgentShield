@@ -36,11 +36,12 @@ jobs:
           python backend/demo_catalog.py --check
           npm --prefix frontend run build
           npm --prefix frontend run build:demo
+          npm --prefix frontend run build:public
       - name: Check backend and run pytest
         run: |
           ruff check backend scripts
           ruff format --check backend scripts
-          python -m coverage run --branch --source=backend/app -m pytest backend -q
+          python -m coverage run --branch --source=backend/app,public_demo -m pytest backend -q
           python -m coverage report --precision=2
       - name: Test React and TypeScript against temporary FastAPI
         run: |
@@ -84,11 +85,15 @@ jobs:
   container:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        file: [Dockerfile, Dockerfile.demo]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: docker build --tag agentshield:ci .
+      - run: docker build --file ${{ matrix.file }} --tag agentshield:ci .
       - name: Inspect all image vulnerabilities
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:

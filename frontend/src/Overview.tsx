@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { hosted } from './target'
 import {
   Bot,
   Activity,
@@ -262,7 +263,13 @@ export function Monitor() {
   const [frozen, pause] = useState<Entry[] | null>(null)
   return (
     <Panel
-      title={frozen ? 'Paused snapshot' : 'Live feed · 3s refresh'}
+      title={
+        frozen
+          ? 'Paused snapshot'
+          : hosted
+            ? 'Live feed · Updates after each action'
+            : 'Live feed · 3s refresh'
+      }
       action={
         <button onClick={() => pause(frozen ? null : s.events)}>
           {frozen ? <Play size={15} /> : <Pause size={15} />}
@@ -281,8 +288,9 @@ export function Audit() {
     <div className="stack">
       <Panel title="Audit integrity" action={<Chain value={s.integrity} />}>
         <p>
-          Local SHA-256 chain · {s.integrity.count} events. Keep a trusted copy
-          of the head separately to detect replacement.
+          {hosted ? 'Session' : 'Local'} SHA-256 chain · {s.integrity.count}{' '}
+          events. Keep a trusted copy of the head separately to detect
+          replacement.
         </p>
         <code className="block inset my-3">{s.integrity.head}</code>
         <div className="row">

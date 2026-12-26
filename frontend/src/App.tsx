@@ -27,6 +27,7 @@ import { Lab, Dialog, Details, Empty } from './ui'
 import { Overview, Monitor, Detections, Audit } from './Overview'
 import { Agents, Playground, Policies, Approvals } from './Control'
 import { Incidents, MCP, Reports, Settings } from './Investigate'
+import { hosted } from './target'
 
 const pages = [
   ['Overview', LayoutDashboard, Overview, 'Security overview'],
@@ -56,7 +57,7 @@ export default function App() {
   const [initial, seed] = useState<{ state: State; tag?: string }>()
   const [space, switchSpace] = useState<Workspace>('demo')
   const [theme, setTheme] = useState(
-    localStorage.getItem('theme') === 'light' ? 'light' : 'dark',
+    !hosted && localStorage.getItem('theme') === 'light' ? 'light' : 'dark',
   )
   const [error, fail] = useState(''),
     [loading, wait] = useState(false)
@@ -67,6 +68,10 @@ export default function App() {
   useEffect(() => {
     if (!token) return
     const idleMs = 15 * 60 * 1000
+    if (hosted) {
+      const lifetime = setTimeout(lock, idleMs)
+      return () => clearTimeout(lifetime)
+    }
     let deadline = Date.now() + idleMs
     let timer = setTimeout(lock, idleMs)
     const activity = (event: Event) => {
@@ -88,11 +93,65 @@ export default function App() {
   const toggle = () => {
     const next = theme === 'light' ? 'dark' : 'light'
     setTheme(next)
-    localStorage.setItem('theme', next)
+    if (!hosted) localStorage.setItem('theme', next)
   }
   return (
     <div data-theme={theme}>
-      {!token ? (
+      {!token && hosted ? (
+        <div className="login">
+          <section className="panel stack">
+            <Brand />
+            <h1>Agent security demo</h1>
+            <p>
+              Investigate 20 tool requests, trace blocked actions and review a
+              simulated ticket change.
+            </p>
+            <p>
+              Only synthetic data. Your private exercise resets on refresh,
+              after 15 minutes or when the service restarts.
+            </p>
+            <button
+              className="primary"
+              disabled={loading}
+              onClick={async () => {
+                wait(true)
+                fail('')
+                try {
+                  const res = await fetch('/api/session', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: '{}',
+                    cache: 'no-store',
+                    redirect: 'error',
+                    signal: AbortSignal.timeout(30000),
+                  })
+                  if (!res.ok) throw Error()
+                  const { token } = await res.json()
+                  const snapshot = await client(token, 'demo').snapshot()
+                  if (!snapshot) throw Error()
+                  seed(snapshot)
+                  unlock(token)
+                } catch {
+                  fail(
+                    'Demo temporarily unavailable. Please try again in a minute.',
+                  )
+                } finally {
+                  wait(false)
+                }
+              }}
+            >
+              {loading ? 'Preparing exercise…' : 'Start simulation'}
+              <ChevronRight size={16} />
+            </button>
+            {error && (
+              <p role="alert" className="bad">
+                {error}
+              </p>
+            )}
+            <small>Simulation only · No live AI or external tools</small>
+          </section>
+        </div>
+      ) : !token && !hosted ? (
         <div className="login">
           <form
             className="panel stack"
@@ -233,7 +292,7 @@ function Console({
       }
     }
     if (!initial) void poll()
-    const timer = setInterval(poll, 3000)
+    const timer = hosted ? undefined : setInterval(poll, 3000)
     document.addEventListener('visibilitychange', poll)
     function escape(e: KeyboardEvent) {
       if (e.key === 'Escape') open(false)
@@ -302,7 +361,7 @@ function Console({
         <Empty>
           {offline
             ? 'Server unavailable. Retrying…'
-            : 'Connecting to local workspace…'}
+            : 'Connecting to workspace…'}
           <button onClick={() => void refresh()}>Retry now</button>
           <button onClick={lock}>Lock console</button>
         </Empty>
@@ -341,9 +400,12 @@ function Console({
             ))}
           </nav>
           <div className="operator">
-            <div className="avatar">LO</div>
+            <div className="avatar">{hosted ? 'D' : 'LO'}</div>
             <div>
-              Local operator<small>Single-user session</small>
+              {hosted ? 'Demo visitor' : 'Local operator'}
+              <small>
+                {hosted ? 'Isolated session' : 'Single-user session'}
+              </small>
             </div>
           </div>
         </aside>
@@ -362,27 +424,48 @@ function Console({
               <i className={offline ? 'offline' : ''} />
               {offline
                 ? 'Disconnected'
-                : s.model === 'simulation'
-                  ? 'Simulation mode'
-                  : 'Local AI · ' + s.model}
+                : hosted
+                  ? 'Simulation demo'
+                  : s.model === 'simulation'
+                    ? 'Simulation mode'
+                    : 'Local AI · ' + s.model}
             </div>
             <div className="spacer" />
-            <select
-              aria-label="Workspace"
-              value={space}
-              className={'workspace ' + space}
-              disabled={busy}
-              onChange={(e) => switchSpace(e.target.value as Workspace)}
-            >
-              <option value="demo">Demo · Synthetic</option>
-              <option value="local">Local workspace</option>
-            </select>
+            {!hosted && (
+              <select
+                aria-label="Workspace"
+                value={space}
+                className={'workspace ' + space}
+                disabled={busy}
+                onChange={(e) => switchSpace(e.target.value as Workspace)}
+              >
+                <option value="demo">Demo · Synthetic</option>
+                <option value="local">Local workspace</option>
+              </select>
+            )}
             <button className="icon" aria-label="Toggle theme" onClick={toggle}>
               {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
             </button>
-            <button className="icon" aria-label="Lock console" onClick={lock}>
-              <LockKeyhole size={17} />
-            </button>
+            {hosted ? (
+              <button
+                disabled={busy}
+                onClick={async () => {
+                  try {
+                    await api.json('end', {})
+                  } catch {
+                    /* Session may already have expired. */
+                  }
+                  lock()
+                  go('Overview')
+                }}
+              >
+                End demo
+              </button>
+            ) : (
+              <button className="icon" aria-label="Lock console" onClick={lock}>
+                <LockKeyhole size={17} />
+              </button>
+            )}
           </header>
           <main>
             <div className="between heading">

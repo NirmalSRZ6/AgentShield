@@ -1,37 +1,15 @@
 # yaml-language-server: $schema=https://render.com/schema/render.yaml.json
-# Static exercise only. Never point this service at the local operator server.
+# Simulation only. The local operator server is excluded from this image.
 services:
   - type: web
-    name: agentshield-simulator
-    runtime: static
-    rootDir: frontend
+    name: agentshield-nirmalsrz6
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
     autoDeployTrigger: 'off'
-    buildCommand: npm ci --ignore-scripts --no-fund && npm run build:demo
-    staticPublishPath: ./dist-demo
+    dockerfilePath: ./Dockerfile.demo
+    healthCheckPath: /api/health/ready
     envVars:
-      - key: NODE_VERSION
-        value: '24.19.0'
-      - key: SKIP_INSTALL_DEPS
-        value: 'true'
-    headers:
-      - path: /*
-        name: Content-Security-Policy
-        value: "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-      - path: /*
-        name: Permissions-Policy
-        value: "camera=(), microphone=(), geolocation=(), payment=()"
-      - path: /*
-        name: Referrer-Policy
-        value: no-referrer
-      - path: /*
-        name: X-Frame-Options
-        value: DENY
-      - path: /*
-        name: X-Content-Type-Options
-        value: nosniff
-      - path: /*
-        name: Cross-Origin-Opener-Policy
-        value: same-origin
-      - path: /*
-        name: Cross-Origin-Resource-Policy
-        value: same-origin
+      - key: AGENTSHIELD_PUBLIC
+        value: '1'

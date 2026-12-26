@@ -6,6 +6,7 @@ import { levels, utc } from './metrics'
 import { Distribution } from './Overview'
 import { checkHealth, type Result } from './health'
 import { Controls } from './Control'
+import { hosted } from './target'
 
 export function Incidents() {
   const { s, api, task, busy, show } = useLab()
@@ -271,31 +272,34 @@ export function MCP() {
             Static JSON only. No commands or connections. Use synthetic input
             only. The server discards the input after inspection.
           </p>
-          <label>
-            Local JSON · 32 KiB maximum
-            <input
-              type="file"
-              disabled={busy}
-              accept=".json,application/json"
-              onChange={(e) => {
-                const f = e.target.files?.[0]
-                e.target.value = ''
-                if (f)
-                  void task(async () => {
-                    if (
-                      f.size > 32768 ||
-                      !f.name.toLowerCase().endsWith('.json')
-                    )
-                      throw new Error(
-                        'Choose a synthetic .json file under 32 KiB.',
+          {!hosted && (
+            <label>
+              Local JSON · 32 KiB maximum
+              <input
+                type="file"
+                disabled={busy}
+                accept=".json,application/json"
+                onChange={(e) => {
+                  const f = e.target.files?.[0]
+                  e.target.value = ''
+                  if (f)
+                    void task(async () => {
+                      if (
+                        f.size > 32768 ||
+                        !f.name.toLowerCase().endsWith('.json')
                       )
-                    change(await f.text())
-                  })
-              }}
-            />
-          </label>
+                        throw new Error(
+                          'Choose a synthetic .json file under 32 KiB.',
+                        )
+                      change(await f.text())
+                    })
+                }}
+              />
+            </label>
+          )}
           <textarea
             aria-label="Configuration"
+            readOnly={hosted}
             disabled={busy}
             rows={15}
             value={text}
@@ -304,15 +308,17 @@ export function MCP() {
             onChange={(e) => change(e.target.value)}
           />
           <div className="row">
-            <button disabled={busy} onClick={() => change(sample)}>
-              Load sample
-            </button>
+            {!hosted && (
+              <button disabled={busy} onClick={() => change(sample)}>
+                Load sample
+              </button>
+            )}
             <button
               className="primary"
               disabled={busy || !text}
               onClick={() =>
                 task(async () =>
-                  update(await api.json<Review>('mcp', { text })),
+                  update(await api.json<Review>('mcp', hosted ? {} : { text })),
                 )
               }
             >
@@ -520,55 +526,71 @@ export function Settings() {
             </button>
             <p>
               {s.space === 'demo' ? 'Demo' : 'Local'} database ·{' '}
-              {s.events.length} events · {s.agents.length} identities. Use the
-              header to switch isolated workspaces.
+              {s.events.length} events · {s.agents.length} identities.{' '}
+              {hosted
+                ? 'This exercise is temporary.'
+                : 'Use the header to switch isolated workspaces.'}
             </p>
             <button disabled={!s.integrity.ok} onClick={() => download('json')}>
               Export activity archive
             </button>
           </div>
         </Panel>
-        <Panel title="Local runtime">
-          <div className="stack">
-            <p>Current mode · {s.model}</p>
-            <button
-              disabled={busy}
-              onClick={() =>
-                task(async () => {
-                  test(await checkHealth())
-                  set(await api.json('models'))
-                })
-              }
-            >
-              Check services
-            </button>
-            {health && (
-              <p>
-                FastAPI · {health.live} / SQLite probe · {health.ready}
-              </p>
-            )}
-            {models && (
-              <p>
-                Ollama · {models.online ? 'online' : 'offline'} ·{' '}
-                {models.models.length} supported models
-              </p>
-            )}
-            <small>
-              Supported local tags: llama3.2:1b, qwen2.5:3b, gemma3:1b,
-              qwen3-vl:4b-instruct. No model downloads.
-            </small>
-            <Select
-              label="Proposal source"
-              value={s.model}
-              options={[
-                ...new Set(['simulation', s.model, ...(models?.models ?? [])]),
-              ]}
-              onChange={(model) =>
-                task(() => api.json('mode', { model }), 'Mode changed')
-              }
-            />
-          </div>
-        </Panel>
+        {hosted ? (
+          <Panel title="Simulation only">
+            <p>
+              This tab has a private training session. Changes apply only to
+              this exercise. Refreshing starts over.
+            </p>
+            <p>15 minutes · Up to 100 audit events · No external services</p>
+          </Panel>
+        ) : (
+          <Panel title="Local runtime">
+            <div className="stack">
+              <p>Current mode · {s.model}</p>
+              <button
+                disabled={busy}
+                onClick={() =>
+                  task(async () => {
+                    test(await checkHealth())
+                    set(await api.json('models'))
+                  })
+                }
+              >
+                Check services
+              </button>
+              {health && (
+                <p>
+                  FastAPI · {health.live} / SQLite probe · {health.ready}
+                </p>
+              )}
+              {models && (
+                <p>
+                  Ollama · {models.online ? 'online' : 'offline'} ·{' '}
+                  {models.models.length} supported models
+                </p>
+              )}
+              <small>
+                Supported local tags: llama3.2:1b, qwen2.5:3b, gemma3:1b,
+                qwen3-vl:4b-instruct. No model downloads.
+              </small>
+              <Select
+                label="Proposal source"
+                value={s.model}
+                options={[
+                  ...new Set([
+                    'simulation',
+                    s.model,
+                    ...(models?.models ?? []),
+                  ]),
+                ]}
+                onChange={(model) =>
+                  task(() => api.json('mode', { model }), 'Mode changed')
+                }
+              />
+            </div>
+          </Panel>
+        )}
       </div>
       <Controls />
       <Panel title="Risk heuristics">

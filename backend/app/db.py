@@ -3,7 +3,8 @@
 import json
 import os
 import sqlite3
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, nullcontext
+from contextvars import ContextVar
 from pathlib import Path
 
 from fastapi import HTTPException
@@ -18,6 +19,7 @@ DEFAULT_DATA = (
     else Path(__file__).resolve().parents[2] / "data"
 )
 ROOT = Path(os.environ.get("AGENTSHIELD_DATA", DEFAULT_DATA))
+VISITOR_DB: ContextVar[sqlite3.Connection | None] = ContextVar("visitor_db", default=None)
 
 
 def initial():
@@ -63,8 +65,17 @@ def read_state(row, events):
 def transaction(space, write=True):
     if space not in ("demo", "local"):
         raise ValueError("Invalid workspace")
-    ROOT.mkdir(exist_ok=True, parents=True)
-    with closing(sqlite3.connect(ROOT / f"{space}.sqlite3", timeout=5)) as db, db:
+    visitor = VISITOR_DB.get()
+    if visitor is not None:
+        if space != "demo":
+            raise HTTPException(403, "Simulation only.")
+        source = nullcontext(visitor)
+    elif os.getenv("AGENTSHIELD_PUBLIC") == "1":
+        raise HTTPException(403, "Missing visitor session.")
+    else:
+        ROOT.mkdir(exist_ok=True, parents=True)
+        source = closing(sqlite3.connect(ROOT / f"{space}.sqlite3", timeout=5))
+    with source as db, db:
         db.execute("CREATE TABLE IF NOT EXISTS workspace(id INTEGER PRIMARY KEY, body TEXT)")
         db.execute("CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY, body TEXT)")
         db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
@@ -81,8 +92,12 @@ def transaction(space, write=True):
                 raise HTTPException(409, "Audit integrity failure. Writes stopped.")
             events = []
         length = len(events)
+        if visitor is not None and state["model"] != "simulation":
+            raise HTTPException(403, "Simulation only.")
         yield state, events
         if write:
+            if visitor is not None and len(events) > 100:
+                raise HTTPException(409, "Exercise complete. Start a new demo.")
             state.pop("integrity")
             if len(events) > length:
                 last = events[-1]

@@ -7,6 +7,7 @@
     "dev": "vite",
     "test": "node --test tests/*.test.mjs",
     "build": "tsc --noEmit && vite build",
+    "build:public": "tsc --noEmit && vite build --mode public-demo --outDir dist-public && node scripts/check-public.mjs",
     "build:demo": "tsc -p demo && vite build --config vite.demo.config.ts && node scripts/check-demo.mjs",
     "preview": "vite preview"
   },

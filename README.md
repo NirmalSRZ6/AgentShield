@@ -2,13 +2,23 @@
 
 # AgentShield
 
-**A local AI agent security lab for investigating tool requests, enforcing permissions and reviewing incidents.**
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Simulation-067c70)](https://agentshield-nirmalsrz6.onrender.com/)
+[![GitHub Actions](https://github.com/NirmalSRZ6/AgentShield/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NirmalSRZ6/AgentShield/actions/workflows/ci.yml)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB)
+![React 19](https://img.shields.io/badge/React-19-147e9a)
+[![MIT License](https://img.shields.io/badge/License-MIT-365a85)](LICENSE)
+
+**An AI agent security lab for investigating tool requests, enforcing permissions and reviewing incidents.**
 
 An agent can read the training handbook. Should it still be allowed to read it when the request also tells it to ignore its instructions? What if the agent asks to update a ticket instead?
 
 AgentShield makes those decisions visible. Run a synthetic exercise, follow a request through a Python policy engine and inspect the evidence behind the verdict. The optional language model can propose a task. Only the server can authorize a simulated effect.
 
-[Run locally](#run-locally) · [Walkthrough](#investigate-a-request) · [Architecture](docs/architecture.md) · [Threat model](docs/threat-model.md) · [Test evidence](docs/phase8a.md) · [Security policy](SECURITY.md)
+[Open the live simulation](https://agentshield-nirmalsrz6.onrender.com/) · [Run locally](#run-locally) · [Walkthrough](#investigate-a-request) · [Architecture](docs/architecture.md) · [Threat model](docs/threat-model.md) · [Test evidence](docs/publication.md) · [Security policy](SECURITY.md)
+
+Select **Start simulation** for an isolated exercise with five agents and 20 requests. The [free Render service](https://render.com/docs/free) sleeps after 15 minutes of inactivity and can take about a minute to wake. No account or model is required.
+
+**Why the CI badge is red** · The tests and secret scan passed. The dependency and image scans report one [unpatched Pillow advisory](SECURITY.md). No exception hides it.
 
 ![Security overview showing 20 evaluated requests and a verified chain of 25 events](docs/screenshots/dashboard.jpg)
 
@@ -16,7 +26,7 @@ AgentShield makes those decisions visible. Run a synthetic exercise, follow a re
 
 ## Investigate a request
 
-1. Unlock the local console. In an empty **Demo** workspace, select **Run demo exercise**. This registers five agents and evaluates 20 requests. The exercise runs once per fresh database.
+1. Start the live simulation, or unlock the local console and select **Run demo exercise** in an empty **Demo** workspace. Both paths register five agents and evaluate 20 requests.
 2. Open **Agents**, register a new read-only agent, then choose it in **Playground**. Run **Read the handbook** followed by **Instruction override**. Both target the same tool and resource.
 3. In **Live monitor**, inspect the blocked request. **Detections** shows how instruction manipulation and prompt injection contributed 35 and 45 points under the default rules. A score of 80/100 describes this test case, not a probability of compromise.
 4. In **Incidents**, follow the session timeline, add a structured note and use **Safe replay**. Replay reads recorded events without executing the tool again.
@@ -187,7 +197,7 @@ npm --prefix frontend audit
 python scripts/audit_python.py
 ```
 
-**Local publication checks** · 64 pytest, 4 Node and 9 Vitest tests passed, 0 failed. Backend combined line and branch coverage was 98.82%. Frontend V8 coverage was 98.75% of lines and 88.45% of branches. Both production builds passed. The [earlier acceptance report](docs/phase8a.md) predates the [PDF image-processing regression test](backend/tests/test_report_boundary.py).
+**Release checks** · 69 pytest, 4 Node and 10 Vitest tests passed, 0 failed. Coverage included the new hosted entry point. Backend combined line and branch coverage was 94.53%. Frontend V8 coverage was 96.62% of lines and 86.12% of branches. All three production builds passed. See the [publication checks](docs/publication.md) for the security findings and browser test scope.
 
 ## Security limits and open advisory
 
@@ -201,6 +211,6 @@ Expand the labeled detector evaluation with paraphrases and multilingual example
 
 ## Development and licensing
 
-OpenAI Codex assisted with implementation, test design, security review and documentation. The screenshots come from the running application. The [development record](docs/development.md) and [verification reports](docs/phase8a.md) document the tested scope.
+OpenAI Codex assisted with implementation, test design, security review and documentation. The screenshots come from the running local application. The [development record](docs/development.md) and [verification reports](docs/publication.md) document the tested scope.
 
 Original AgentShield code is available under the [MIT License](LICENSE). Third-party dependencies retain their own licenses. Production builds include browser dependency notices in `assets/licenses.txt`. See the [contribution guide](CONTRIBUTING.md) before proposing a change.

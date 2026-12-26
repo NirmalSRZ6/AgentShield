@@ -28,3 +28,7 @@ The [acceptance report](phase7.md) records coverage, interactive checks, export 
 ## Phase 8A
 
 The operator console gained expiring access, an idle lock, bounded request budgets and stronger browser controls. A separate static client compares first-request verdicts without an operator service. The [publication review](phase8a.md) covers screenshots, both builds, container checks and the unresolved dependency advisory.
+
+## Phases 8B and 8C
+
+The public repository includes an MIT license, a contribution guide and read-only CI. The hosted exercise runs the full simulation UI with per-visitor memory databases and a separate API entry point. The static comparison client and local operator console remain available independently. See the [publication results](publication.md).

@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "training": {
+      "permissions": ["read:sample"],
+      "allowedTools": ["read_document"],
+      "allowedRoots": ["synthetic"],
+      "requireApproval": true
+    }
+  }
+}

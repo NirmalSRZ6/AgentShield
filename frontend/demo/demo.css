@@ -1,0 +1,72 @@
+.demo header {
+  justify-content: space-between;
+  padding: 0 max(4%, calc((100% - 1120px) / 2));
+}
+.demo .brand {
+  gap: 0;
+  font-weight: 700;
+  font-size: 20px;
+}
+.demo .brand img {
+  margin-right: 9px;
+}
+.demo .brand span,
+.demo code,
+.demo .hint svg {
+  color: var(--cyan);
+}
+.demo main {
+  width: 92%;
+  max-width: 1120px;
+  margin: auto;
+  padding: 38px 0;
+}
+.demo h1 {
+  margin-bottom: 6px;
+}
+.demo .hint {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  flex: 1;
+  min-height: 230px;
+  gap: 14px;
+  padding: 18px;
+}
+.demo .hint p {
+  max-width: 340px;
+}
+.demo .inset p {
+  margin-top: 7px;
+}
+.demo .between {
+  flex-wrap: wrap;
+}
+.demo .compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: stretch;
+}
+.demo .compare section {
+  display: flex;
+  flex-direction: column;
+}
+.demo .primary {
+  margin-top: auto;
+}
+.demo article {
+  margin: 0;
+  padding: 10px 0;
+}
+@media (max-width: 760px) {
+  .demo .compare {
+    grid-template-columns: 1fr;
+  }
+  .demo main {
+    padding-top: 24px;
+  }
+  .demo .hint {
+    min-height: 140px;
+  }
+}

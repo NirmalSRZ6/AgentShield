@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "training": {
+      "permissions": ["*"],
+      "allowedTools": ["update_record"],
+      "requireApproval": false,
+      "env": {"TRAINING_MARKER": "SYNTHETIC"}
+    }
+  }
+}

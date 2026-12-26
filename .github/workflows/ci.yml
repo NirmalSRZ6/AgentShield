@@ -1,0 +1,100 @@
+name: Local lab and public demo
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.19.0'
+      - name: Install pinned dependencies
+        run: |
+          python -m pip install --upgrade --only-binary=:all: pip==26.3.1
+          python -m pip install --only-binary=:all: -r backend/requirements-dev.txt
+          python -m pip check
+          npm --prefix frontend ci --ignore-scripts --no-fund
+      - name: Build both clients and check the demo catalog
+        run: |
+          python backend/demo_catalog.py --check
+          npm --prefix frontend run build
+          npm --prefix frontend run build:demo
+      - name: Check backend and run pytest
+        run: |
+          ruff check backend scripts
+          ruff format --check backend scripts
+          python -m coverage run --branch --source=backend/app -m pytest backend -q
+          python -m coverage report --precision=2
+      - name: Test React and TypeScript against temporary FastAPI
+        run: |
+          npm --prefix frontend test
+          python backend/check_ui.py
+
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.19.0'
+      - run: npm --prefix frontend audit
+      - name: Report all Python advisories including unresolved findings
+        if: ${{ !cancelled() }}
+        run: python scripts/audit_python.py
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check Git history for secrets
+        run: |
+          cd "$RUNNER_TEMP"
+          curl --fail --location --silent --show-error -o scanner.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  scanner.tar.gz" | sha256sum --check
+          tar -xzf scanner.tar.gz gitleaks
+          ./gitleaks git --redact --log-opts="--all" "$GITHUB_WORKSPACE"
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --tag agentshield:ci .
+      - name: Inspect all image vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          image-ref: agentshield:ci
+          scanners: vuln
+          format: table
+          ignore-unfixed: false
+          exit-code: '1'
